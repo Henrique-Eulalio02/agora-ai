@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -58,4 +58,14 @@ test("recusa campo vazio, numeração pulada e mural ausente", () => {
   expect(mural({ id: "E002" })).toHaveLength(1);
   rmSync(join(raiz, "ERROS.md"));
   expect(validarMural(raiz)).toEqual(["ERROS.md não existe."]);
+});
+
+test("[E002] comentário aberto não esconde erros do mural", () => {
+  mural();
+  const caminho = join(raiz, "ERROS.md");
+  const original = readFileSync(caminho, "utf8");
+  writeFileSync(caminho, original.replace("# Mural", "# Mural\n<!-- modelo\n## E000 — x\n-->"));
+  expect(validarMural(raiz)).toEqual([]);
+  writeFileSync(caminho, original.replace("# Mural", "# Mural\n<!-- sem fechar"));
+  expect(validarMural(raiz)).toContain("Há um comentário sem fechar.");
 });

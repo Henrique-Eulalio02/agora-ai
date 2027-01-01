@@ -23,3 +23,12 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** Dependency graph ligado nas configurações do GitHub.
 - **Regra:** ao adicionar um check que depende de uma configuração do GitHub, confirme a configuração antes.
 - **Verificação:** ci:dependencias
+
+## E002 — Remoção frágil de comentários no validador do mural
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** o CodeQL barrou o PR #3 com um alerta de gravidade alta em `scripts/erros.ts`.
+- **Causa:** os comentários eram removidos com uma expressão regular, que deixava passar um comentário sem fechar.
+- **Correção:** o texto é dividido nos marcadores, e um comentário sem fechar vira um problema relatado.
+- **Regra:** não use expressão regular para limpar HTML ou comentários; trate também o marcador sem fechar.
+- **Verificação:** teste:scripts/erros.test.ts

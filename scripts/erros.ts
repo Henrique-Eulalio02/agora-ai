@@ -9,7 +9,10 @@ export function validarMural(raiz: string): string[] {
   const caminho = join(raiz, "ERROS.md");
   if (!existsSync(caminho)) return ["ERROS.md não existe."];
 
-  const texto = readFileSync(caminho, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const [inicio = "", ...comentarios] = readFileSync(caminho, "utf8").split("<!--");
+  if (comentarios.some((c) => !c.includes("-->"))) return ["Há um comentário sem fechar."];
+  const texto = inicio + comentarios.map((c) => c.slice(c.indexOf("-->") + 3)).join("");
+
   const entradas = texto.split(/^## /m).slice(1);
   const problemas: string[] = [];
 
