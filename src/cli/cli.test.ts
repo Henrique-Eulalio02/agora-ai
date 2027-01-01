@@ -167,3 +167,11 @@ test("é executável pelo shebang", () => {
   const resposta = spawnSync(cli, ["ajuda"], { env: ambiente(), encoding: "utf8" });
   expect(resposta.status).toBe(0);
 });
+
+test("[E004] buscar não mostra o aviso experimental do SQLite", () => {
+  agora(["nova", "Silêncio"], "texto comum");
+  const resposta = agora(["buscar", "comum"]);
+  expect(resposta.status).toBe(0);
+  expect(resposta.stdout).toContain("Silêncio");
+  expect(resposta.stderr).toBe("");
+});

@@ -103,6 +103,19 @@ function argumentosBusca(args: string[]) {
   return { consulta: termos.join(" "), limite, ajuda };
 }
 
+async function carregarBusca() {
+  const emitirOriginal = process.emitWarning;
+  process.emitWarning = ((aviso: string | Error, ...resto: unknown[]) => {
+    if (String(aviso).startsWith("SQLite is an experimental feature")) return;
+    Reflect.apply(emitirOriginal, process, [aviso, ...resto]);
+  }) as typeof process.emitWarning;
+  try {
+    return await import("../busca/index.ts");
+  } finally {
+    process.emitWarning = emitirOriginal;
+  }
+}
+
 async function buscar(args: string[]): Promise<void> {
   const { consulta, limite, ajuda } = argumentosBusca(args);
   if (ajuda) {
@@ -114,7 +127,7 @@ async function buscar(args: string[]): Promise<void> {
     throw new ErroAgora("--limite deve ser um número inteiro maior que zero.");
   }
 
-  const busca = await import("../busca/index.ts");
+  const busca = await carregarBusca();
   const { resultados, avisos } = busca.buscar(vault, consulta, {
     interpretar: interpretarNota,
     ...(limite === undefined ? {} : { limite: Number(limite) }),
