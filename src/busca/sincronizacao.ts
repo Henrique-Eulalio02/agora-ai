@@ -13,6 +13,16 @@ interface Registro {
   tamanho: string;
 }
 
+function listarVault(vault: string) {
+  try {
+    return readdirSync(vault, { withFileTypes: true });
+  } catch (erro) {
+    const { code = "" } = erro as NodeJS.ErrnoException;
+    if (!["EACCES", "EPERM"].includes(code)) throw erro;
+    throw new ErroAgora(`Sem permissão para ler o vault em ${vault}.`, "ambiente");
+  }
+}
+
 const sumiu = (erro: unknown) => (erro as NodeJS.ErrnoException).code === "ENOENT";
 const motivoDe = (erro: unknown) => (erro instanceof Error ? erro.message : String(erro));
 
@@ -37,7 +47,7 @@ export function sincronizar(db: DatabaseSync, vault: string, interpretar: Interp
     "INSERT INTO secoes (arquivo, id, ordem, titulo, secao, tags, corpo) VALUES (?, ?, ?, ?, ?, ?, ?)",
   );
 
-  for (const entrada of readdirSync(vault, { withFileTypes: true })) {
+  for (const entrada of listarVault(vault)) {
     const arquivo = entrada.name;
     if (!entrada.isFile() || !arquivo.endsWith(".md")) continue;
 

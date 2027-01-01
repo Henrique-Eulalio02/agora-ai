@@ -6,20 +6,34 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p web",
     "test": "vitest run",
     "erros": "node scripts/erros.ts",
     "check": "npm run typecheck && npm run comentarios && npm run erros && npm test",
     "comentarios": "node scripts/comentarios.ts",
-    "agora": "node src/cli/index.ts"
+    "agora": "node src/cli/index.ts",
+    "web": "node src/servidor/index.ts"
   },
   "devDependencies": {
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.20.8",
+    "jsdom": "^31.3.0",
     "oxc-parser": "^0.165.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.5",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-markdown": "^1.14.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.46.0",
     "yaml": "^2.9.1"
   },
   "bin": {

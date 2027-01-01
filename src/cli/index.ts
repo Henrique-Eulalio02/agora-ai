@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { carregarBusca } from "../comum/busca.ts";
+import { escolherVault } from "../comum/vault.ts";
 import { ErroAgora } from "../contratos.ts";
 import { criarNota, interpretarNota, lerNota, validarTitulo } from "../notas/index.ts";
 
@@ -15,7 +17,7 @@ const AJUDA = `Uso:
 Vault: variável AGORA_VAULT (padrão: ~/Documents/agora-vault).
 `;
 
-const vault = resolve(process.env["AGORA_VAULT"] || join(homedir(), "Documents", "agora-vault"));
+const vault = escolherVault();
 
 function argumentos<T extends ParseArgsOptionsConfig>(args: string[], options: T) {
   try {
@@ -101,19 +103,6 @@ function argumentosBusca(args: string[]) {
     else termos.push(arg);
   }
   return { consulta: termos.join(" "), limite, ajuda };
-}
-
-async function carregarBusca() {
-  const emitirOriginal = process.emitWarning;
-  process.emitWarning = ((aviso: string | Error, ...resto: unknown[]) => {
-    if (String(aviso).startsWith("SQLite is an experimental feature")) return;
-    Reflect.apply(emitirOriginal, process, [aviso, ...resto]);
-  }) as typeof process.emitWarning;
-  try {
-    return await import("../busca/index.ts");
-  } finally {
-    process.emitWarning = emitirOriginal;
-  }
 }
 
 async function buscar(args: string[]): Promise<void> {
