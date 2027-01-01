@@ -1,0 +1,48 @@
+# Mudança em arquivo protegido só passa com a sua aprovação.
+name: guarda
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    outputs:
+      protegido: ${{ steps.d.outputs.protegido }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: d
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          arquivos=$(git diff --no-renames --name-only "$BASE...$HEAD")
+          printf '%s\n' "$arquivos"
+          if printf '%s\n' "$arquivos" | grep -qE '^(\.github/|\.githooks/|\.agents/|\.claude/|scripts/|adapters/|\.noodle\.toml$|CLAUDE\.md$|package\.json$|tsconfig\.json$|vitest\.config\.)'; then
+            echo "protegido=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "protegido=false" >> "$GITHUB_OUTPUT"
+          fi
+  aprovar:
+    needs: detectar
+    if: needs.detectar.outputs.protegido == 'true'
+    runs-on: ubuntu-latest
+    environment: revisao-humana
+    steps:
+      - run: echo "Aprovado por um humano."
+  guarda:
+    needs: [detectar, aprovar]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          DETECTAR: ${{ needs.detectar.result }}
+          PROTEGIDO: ${{ needs.detectar.outputs.protegido }}
+          APROVAR: ${{ needs.aprovar.result }}
+        run: |
+          [ "$DETECTAR" = success ] || exit 1
+          [ "$PROTEGIDO" = false ] || [ "$APROVAR" = success ]

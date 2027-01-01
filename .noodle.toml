@@ -1,0 +1,21 @@
+# supervised: você aprova cada merge. Troque para "auto" depois de validar o CI.
+mode = "supervised"
+
+[routing.defaults]
+provider = "claude"
+model = "claude-sonnet-5-6"
+
+[skills]
+paths = [".agents/skills"]
+
+# Uma tarefa por vez enquanto o projeto é pequeno.
+[concurrency]
+max_concurrency = 1
+
+[adapters.backlog]
+
+[adapters.backlog.scripts]
+sync = "adapters/backlog-sync"
+add = "adapters/backlog-add"
+done = "adapters/backlog-done"
+edit = "adapters/backlog-edit"
