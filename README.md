@@ -10,9 +10,9 @@ Como o laço funciona: [docs/noodle.md](docs/noodle.md).
        brew install git gh node poteto/tap/noodle
        claude
 
-2. Na pasta do projeto, publique o repositório e crie as proteções:
+2. Na pasta do projeto, crie as proteções no GitHub e prepare o clone local:
 
-       sh scripts/publicar.sh
+       sh scripts/proteger.sh
 
 3. Crie um token *fine-grained* em https://github.com/settings/personal-access-tokens
    - Repositório: somente `agora-ai`

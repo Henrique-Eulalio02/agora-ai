@@ -1,34 +1,31 @@
 #!/bin/sh
-# Roda UMA vez, com o seu login normal do gh. Envia a base e cria as proteções.
+# Cria as proteções do repositório no GitHub, com o seu login normal do gh.
 set -eu
 cd "$(dirname "$0")/.."
-NOME=${1:-agora-ai}
 
-for c in git gh node npm; do
-  command -v "$c" >/dev/null || { echo "Falta instalar: $c  (brew install git gh node)"; exit 1; }
+for c in git gh; do
+  command -v "$c" >/dev/null || { echo "Falta instalar: $c  (brew install git gh)"; exit 1; }
 done
 gh auth status >/dev/null 2>&1 || gh auth login --web --git-protocol https --scopes repo,workflow
 gh auth setup-git
 
-npm install --no-audit --no-fund   # gera o package-lock.json
-npm run check
-
-[ -d .git ] || git init -q -b main
-git add -A
-git diff --cached --quiet || git commit -q -m "chore: base do projeto com noodle e CI"
-
-DONO=$(gh api user --jq .login)
+REPO="Henrique-Eulalio02/agora-ai"
 UID_GH=$(gh api user --jq .id)
-REPO="$DONO/$NOME"
-gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public
-git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://github.com/$REPO.git"
-git push -u origin main
-git switch -c dev
-git push -u origin dev
+gh api "repos/$REPO/branches/dev" >/dev/null || { echo "A branch dev ainda não existe no GitHub."; exit 1; }
+
+# Pode rodar de novo: regras que já existem são mantidas.
+criar_regra() {
+  corpo=$(cat)
+  if gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx "$1"; then
+    echo "Regra $1 já existe."
+  else
+    printf '%s' "$corpo" | gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null
+    echo "Regra $1 criada."
+  fi
+}
 
 gh api -X PATCH "repos/$REPO" -f default_branch=dev \
   -F allow_auto_merge=true -F allow_merge_commit=true -F delete_branch_on_merge=false >/dev/null
-git remote set-head origin dev   # o noodle descobre por aqui onde fazer o merge
 
 gh api -X PUT "repos/$REPO/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false >/dev/null
@@ -40,7 +37,7 @@ echo '{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_s
 printf '{"prevent_self_review":false,"reviewers":[{"type":"User","id":%s}]}' "$UID_GH" |
   gh api -X PUT "repos/$REPO/environments/revisao-humana" --input - >/dev/null
 
-gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null <<JSON
+criar_regra proteger-main <<'JSON'
 {"name":"proteger-main","target":"branch","enforcement":"active","bypass_actors":[],
  "conditions":{"ref_name":{"include":["refs/heads/main"],"exclude":[]}},
  "rules":[
@@ -53,7 +50,7 @@ gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null <<JSON
  ]}
 JSON
 
-gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null <<'JSON'
+criar_regra proteger-dev <<'JSON'
 {"name":"proteger-dev","target":"branch","enforcement":"active","bypass_actors":[],
  "conditions":{"ref_name":{"include":["refs/heads/dev"],"exclude":[]}},
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}
