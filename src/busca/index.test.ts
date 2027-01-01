@@ -76,7 +76,7 @@ describe("consulta", () => {
   test.each(["- ", "* ", "1. ", "- - ", "-\t", "- a\n  - ", "- a\n  - b\n    1. "])(
     "ignora headings em cerca aberta no item de lista %j",
     (item) => {
-      const recuo = " ".repeat(item.split("\n").at(-1)!.replace("\t", "   ").length);
+      const recuo = " ".repeat(item.split("\n").at(-1)!.replace(/\t/g, "   ").length);
       for (const cerca of ["```", "~~~"]) {
         const bloco = [`${item}${cerca}sh`, `${recuo}# comentario`, "", `${recuo}${cerca}`];
         gravar("a.md", ["Nota", "## Antes", ...bloco, "## Depois", "fim"].join("\n"));
