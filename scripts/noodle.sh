@@ -1,5 +1,4 @@
 #!/bin/sh
-# Inicia o noodle usando o token restrito guardado no Keychain do macOS.
 set -eu
 cd "$(dirname "$0")/.."
 GH_TOKEN=$(security find-generic-password -s estudos-noodle-token -w) || {

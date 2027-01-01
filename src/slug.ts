@@ -1,4 +1,3 @@
-/** Transforma o título de um tópico em nome de pasta. */
 export function slug(titulo: string): string {
   return titulo
     .normalize("NFD")

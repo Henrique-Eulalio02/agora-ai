@@ -1,5 +1,4 @@
 #!/bin/sh
-# Cria as proteções do repositório no GitHub, com o seu login normal do gh.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -13,7 +12,6 @@ REPO="Henrique-Eulalio02/agora-ai"
 UID_GH=$(gh api user --jq .id)
 gh api "repos/$REPO/branches/dev" >/dev/null || { echo "A branch dev ainda não existe no GitHub."; exit 1; }
 
-# Pode rodar de novo: regras que já existem são mantidas.
 criar_regra() {
   corpo=$(cat)
   if gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx "$1"; then
@@ -33,7 +31,6 @@ gh api -X PUT "repos/$REPO/vulnerability-alerts" >/dev/null
 echo '{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}' |
   gh api -X PATCH "repos/$REPO" --input - >/dev/null
 
-# Ambiente que exige o seu clique quando o PR mexe em arquivos protegidos.
 printf '{"prevent_self_review":false,"reviewers":[{"type":"User","id":%s}]}' "$UID_GH" |
   gh api -X PUT "repos/$REPO/environments/revisao-humana" --input - >/dev/null
 

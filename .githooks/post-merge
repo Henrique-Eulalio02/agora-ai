@@ -1,5 +1,4 @@
 #!/bin/sh
-# Depois de cada merge em dev: envia ao GitHub e pede o auto-merge para main.
 set -eu
 [ "$(git branch --show-current)" = "dev" ] || exit 0
 git push origin dev

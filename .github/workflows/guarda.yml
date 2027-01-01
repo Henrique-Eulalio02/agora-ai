@@ -1,4 +1,5 @@
-# Mudança em arquivo protegido só passa com a sua aprovação.
+# Pede aprovação humana para: arquivo protegido, teste existente alterado ou apagado
+# e qualquer linha removida ou alterada no mural de erros (acrescentar é livre).
 name: guarda
 on:
   pull_request:
@@ -22,7 +23,9 @@ jobs:
         run: |
           arquivos=$(git diff --no-renames --name-only "$BASE...$HEAD")
           printf '%s\n' "$arquivos"
-          if printf '%s\n' "$arquivos" | grep -qE '^(\.github/|\.githooks/|\.agents/|\.claude/|scripts/|adapters/|\.noodle\.toml$|CLAUDE\.md$|package\.json$|tsconfig\.json$|vitest\.config\.)'; then
+          testes=$(git diff --no-renames --diff-filter=a --name-only "$BASE...$HEAD" | grep -E '\.(test|spec)\.[a-z]+$' || true)
+          mural=$(git diff --no-renames --numstat "$BASE...$HEAD" -- ERROS.md | awk '$2 != 0')
+          if [ -n "$testes" ] || [ -n "$mural" ] || printf '%s\n' "$arquivos" | grep -qE '^(\.github/|\.githooks/|\.agents/|\.claude/|scripts/|adapters/|\.noodle\.toml$|(CLAUDE|AGENTS)\.md$|package\.json$|tsconfig\.json$|vitest\.config\.)'; then
             echo "protegido=true" >> "$GITHUB_OUTPUT"
           else
             echo "protegido=false" >> "$GITHUB_OUTPUT"
