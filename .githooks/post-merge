@@ -1,0 +1,10 @@
+#!/bin/sh
+# Depois de cada merge em dev: envia ao GitHub e pede o auto-merge para main.
+set -eu
+[ "$(git branch --show-current)" = "dev" ] || exit 0
+git push origin dev
+if [ "$(gh pr list --base main --head dev --state open --json number --jq length)" = "0" ]; then
+  gh pr create --base main --head dev --title "Promover dev para main" \
+    --body "Promoção automática. Só entra na main se o CI passar."
+fi
+gh pr merge dev --auto --merge
