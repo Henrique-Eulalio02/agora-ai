@@ -9,10 +9,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "erros": "node scripts/erros.ts",
-    "check": "npm run typecheck && npm run erros && npm test"
+    "check": "npm run typecheck && npm run comentarios && npm run erros && npm test",
+    "comentarios": "node scripts/comentarios.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "oxc-parser": "^0.165.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

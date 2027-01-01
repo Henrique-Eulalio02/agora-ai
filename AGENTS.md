@@ -11,6 +11,18 @@ Antes de qualquer tarefa, leia este arquivo e o [ERROS.md](ERROS.md).
 - O texto escrito pelo usuário nunca é sobrescrito por um agente.
 - Nunca coloque notas reais, dados de trabalho ou segredos neste repositório.
 
+## Sem comentários no código
+
+É proibido escrever comentários no código, inclusive `TODO` e diretivas como `@ts-ignore`.
+Comentário não justifica algo que ficou por fazer: **a tarefa só termina quando está implementada**.
+
+- Se o código precisa de explicação, melhore os nomes ou divida a função.
+- Se não der para implementar, pare e diga o que falta na entrega. Não deixe versão parcial como pronta.
+- Decisões e contexto vão para `docs/` ou para a descrição do PR.
+
+`npm run comentarios` confere isso em TypeScript, JavaScript, shell, CSS e HTML, e faz parte do `npm run check`.
+Arquivos de configuração (YAML, TOML) podem ter comentários.
+
 ## Como testamos
 
 Toda funcionalidade passa por duas provas. Uma não substitui a outra.

@@ -1,4 +1,3 @@
-/** Confere se o mural de erros está completo e se cada erro tem uma verificação que existe. */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
