@@ -10,6 +10,7 @@ import { ErroHttp, lerEntradaNota } from "./entrada.ts";
 import { lerEstatico } from "./estaticos.ts";
 
 const ENDERECO = "127.0.0.1";
+const NOME_LOCAL = "localhost";
 const PORTA_PADRAO = "4321";
 const STATUS_POR_TIPO: Record<TipoErro, number> = { entrada: 400, ocupado: 503, ambiente: 500 };
 const RAIZ_WEB = fileURLToPath(new URL("../../web/", import.meta.url));
@@ -36,7 +37,7 @@ function enviarJson(resposta: ServerResponse, status: number, dados: unknown): v
 }
 
 export function hostPermitido(host: string, porta: number): boolean {
-  return [ENDERECO, "localhost"].some((nome) => host === `${nome}:${porta}` || (porta === 80 && host === nome));
+  return [ENDERECO, NOME_LOCAL].some((nome) => host === `${nome}:${porta}` || (porta === 80 && host === nome));
 }
 
 function conferirOrigem(pedido: IncomingMessage): void {
@@ -143,7 +144,7 @@ function iniciar(): void {
   });
   servidor.listen(Number(porta), ENDERECO, () => {
     const { port } = servidor.address() as AddressInfo;
-    process.stdout.write(`Ágora em http://${ENDERECO}:${port}\n`);
+    process.stdout.write(`Ágora em http://${NOME_LOCAL}:${port}\n`);
   });
 }
 

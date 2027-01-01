@@ -13,7 +13,7 @@ Os tipos ficam em `src/contratos.ts`. Estas são as regras que eles não express
 
 ## Interface web
 
-`npm run web` sobe o servidor em `127.0.0.1`, na porta `AGORA_PORTA` (padrão 4321). Não há edição de notas.
+`npm run web` abre a tela em `http://localhost:4321`. O servidor só atende a própria máquina (`127.0.0.1`), e `AGORA_PORTA` troca a porta. Não há edição de notas.
 
 | Rota | Resposta |
 |---|---|

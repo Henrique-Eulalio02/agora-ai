@@ -226,7 +226,7 @@ function subir(AGORA_PORTA: string) {
 
 test("o processo imprime a URL e busca sem aviso experimental", async () => {
   const { url, erros } = subir("0");
-  const naPorta = Number(/^Ágora em http:\/\/127\.0\.0\.1:(\d+)\n$/.exec(await url)?.[1]);
+  const naPorta = Number(/^Ágora em http:\/\/localhost:(\d+)\n$/.exec(await url)?.[1]);
   const Host = `127.0.0.1:${naPorta}`;
   const criada = await pedir("/api/notas", {
     naPorta,
