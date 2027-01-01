@@ -7,7 +7,7 @@ Antes de qualquer tarefa, leia este arquivo e o [ERROS.md](ERROS.md).
 ## Regras gerais
 
 - Escreva documentação e mensagens em português. Código em TypeScript estrito.
-- Notas são markdown simples, compatíveis com o Obsidian.
+- Notas são markdown simples com frontmatter YAML.
 - O texto escrito pelo usuário nunca é sobrescrito por um agente.
 - Nunca coloque notas reais, dados de trabalho ou segredos neste repositório.
 

@@ -32,3 +32,30 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** o texto é dividido nos marcadores, e um comentário sem fechar vira um problema relatado.
 - **Regra:** não use expressão regular para limpar HTML ou comentários; trate também o marcador sem fechar.
 - **Verificação:** teste:scripts/erros.test.ts
+
+## E003 — Código com comentários por causa de um clone desatualizado
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** os agents da v1 das notas escreveram comentários em `src/`, e o usuário precisou apontar.
+- **Causa:** a tarefa começou sem `git fetch`, a partir de uma `dev` anterior à regra que proíbe comentários.
+- **Correção:** comentários removidos, e a branch foi atualizada com a `origin/dev`.
+- **Regra:** rode `git fetch` e parta da `origin/dev` atual antes de ler as regras e começar uma tarefa.
+- **Verificação:** ci:testes
+
+## E004 — Aviso do SQLite no Node 22 derrubou o CI
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** o job `testes` do PR #4 falhou em sete testes, e `agora buscar` mostrava um `ExperimentalWarning` em toda busca.
+- **Causa:** o `node:sqlite` ainda é experimental no Node 22, e o código só foi testado no Node 24 antes do push.
+- **Correção:** a CLI silencia só esse aviso ao carregar a busca.
+- **Regra:** antes do push, rode também o check na versão do CI: `npx -y -p node@22 -- npm run check`.
+- **Verificação:** teste:src/cli/cli.test.ts
+
+## E005 — Substituição só da primeira ocorrência barrada pelo CodeQL
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** o CodeQL barrou o PR #4 com um alerta de gravidade alta em `src/busca/index.test.ts`.
+- **Causa:** `replace` com um texto como padrão troca apenas a primeira ocorrência.
+- **Correção:** o padrão virou uma expressão regular com a opção `g`.
+- **Regra:** para trocar todas as ocorrências, use `replaceAll` ou uma expressão regular com `g`, também nos testes.
+- **Verificação:** ci:codeql
