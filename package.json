@@ -3,14 +3,16 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test"
+    "erros": "node scripts/erros.ts",
+    "check": "npm run typecheck && npm run erros && npm test"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
