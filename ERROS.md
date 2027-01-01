@@ -32,3 +32,12 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** o texto é dividido nos marcadores, e um comentário sem fechar vira um problema relatado.
 - **Regra:** não use expressão regular para limpar HTML ou comentários; trate também o marcador sem fechar.
 - **Verificação:** teste:scripts/erros.test.ts
+
+## E003 — Código com comentários por causa de um clone desatualizado
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** os agents da v1 das notas escreveram comentários em `src/`, e o usuário precisou apontar.
+- **Causa:** a tarefa começou sem `git fetch`, a partir de uma `dev` anterior à regra que proíbe comentários.
+- **Correção:** comentários removidos, e a branch foi atualizada com a `origin/dev`.
+- **Regra:** rode `git fetch` e parta da `origin/dev` atual antes de ler as regras e começar uma tarefa.
+- **Verificação:** ci:testes
