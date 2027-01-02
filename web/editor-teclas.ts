@@ -27,6 +27,7 @@ import {
   voltarRecuo,
 } from "./editor-comandos.ts";
 import { esquema } from "./editor-esquema.ts";
+import { moverBlocos } from "./editor-mover.ts";
 
 const { nodes, marks } = esquema;
 
@@ -146,6 +147,8 @@ export function atalhosDoEditor(abrirLigacao: () => void): Plugin[] {
       "Mod-Shift-7": consumir(alternarLista("numerada")),
       "Mod-Shift-8": consumir(alternarLista("topicos")),
       "Mod-Shift-9": consumir(alternarLista("tarefas")),
+      "Alt-Shift-ArrowUp": consumir(moverBlocos("subir")),
+      "Alt-Shift-ArrowDown": consumir(moverBlocos("descer")),
       "Mod-z": consumir(undo),
       "Mod-Shift-z": consumir(redo),
       "Mod-y": consumir(redo),

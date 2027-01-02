@@ -17,6 +17,25 @@ export interface NotaSalva {
   arquivo: string;
 }
 
+export interface NotaAberta extends NotaSalva {
+  versao: string;
+}
+
+export interface NotaExcluida {
+  arquivo: string;
+}
+
+export type AbrirNota = (vault: string, id: string) => NotaAberta | undefined;
+
+export type EditarNota = (
+  vault: string,
+  id: string,
+  versao: string,
+  entrada: EntradaNota,
+) => NotaAberta | undefined;
+
+export type ExcluirNota = (vault: string, id: string, versao: string) => NotaExcluida | undefined;
+
 export type InterpretarNota = (conteudo: string) => Nota;
 
 export type CriarNota = (vault: string, entrada: EntradaNota) => NotaSalva;
@@ -49,7 +68,7 @@ export interface OpcoesBusca {
 
 export type Buscar = (vault: string, consulta: string, opcoes: OpcoesBusca) => RespostaBusca;
 
-export type TipoErro = "entrada" | "ocupado" | "ambiente";
+export type TipoErro = "entrada" | "ocupado" | "ambiente" | "conflito";
 
 export class ErroAgora extends Error {
   override name = "ErroAgora";
@@ -82,4 +101,32 @@ export interface NotaCriada {
 
 export interface RespostaErro {
   erro: string;
+}
+
+export interface MensagemConversa {
+  autor: "usuario" | "assistente";
+  texto: string;
+}
+
+export interface EntradaConversa {
+  mensagens: MensagemConversa[];
+  notaId?: string;
+}
+
+export type EventoConversa = { tipo: "trecho"; texto: string } | { tipo: "fim" } | { tipo: "erro"; erro: string };
+
+export interface EntradaQuestionario {
+  notaId: string;
+  quantidade: number;
+}
+
+export interface PerguntaQuestionario {
+  enunciado: string;
+  alternativas: string[];
+  correta: number;
+  explicacao: string;
+}
+
+export interface Questionario {
+  perguntas: PerguntaQuestionario[];
 }

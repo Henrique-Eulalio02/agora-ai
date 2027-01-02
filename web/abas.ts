@@ -2,6 +2,8 @@ import type { Conteudo } from "./tipos.ts";
 
 export type Rascunho = Extract<Conteudo, { tipo: "rascunho" }>;
 
+export type Edicao = Extract<Conteudo, { tipo: "edicao" }>;
+
 export interface Aba {
   chave: number;
   historico: readonly Conteudo[];
@@ -35,11 +37,18 @@ export function conteudoDe(aba: Aba): Conteudo {
 }
 
 export function temTexto(conteudo: Conteudo): boolean {
+  if (conteudo.tipo === "edicao") {
+    const { titulo, tags, corpo, original } = conteudo;
+    return titulo !== original.titulo || tags !== original.tags || corpo !== original.corpo;
+  }
   return conteudo.tipo === "rascunho" && [conteudo.titulo, conteudo.tags, conteudo.corpo].some((campo) => campo !== "");
 }
 
-export function rascunhoNaoSalvo(aba: Aba): Rascunho | undefined {
-  return aba.historico.find((conteudo): conteudo is Rascunho => conteudo.tipo === "rascunho" && temTexto(conteudo));
+export function rascunhoNaoSalvo(aba: Aba): Rascunho | Edicao | undefined {
+  return aba.historico.find(
+    (conteudo): conteudo is Rascunho | Edicao =>
+      (conteudo.tipo === "rascunho" || conteudo.tipo === "edicao") && temTexto(conteudo),
+  );
 }
 
 export function ativar(abas: Abas, chave: number): Abas {
@@ -70,7 +79,9 @@ function substituir(abas: Abas, nova: Aba): Abas {
 
 function mesmoDestinoUnico(atual: Conteudo, destino: Conteudo): boolean {
   if (destino.tipo === "grafo") return atual.tipo === "grafo";
-  return destino.tipo === "nota" && atual.tipo === "nota" && atual.id === destino.id;
+  if (destino.tipo === "questionario") return atual.tipo === "questionario" && atual.notaId === destino.notaId;
+  if (destino.tipo !== "nota") return false;
+  return (atual.tipo === "nota" || atual.tipo === "edicao") && atual.id === destino.id;
 }
 
 function abaJaAberta(abas: Abas, destino: Conteudo): Aba | undefined {
@@ -143,4 +154,33 @@ export function trocarConteudo(abas: Abas, antigo: Conteudo, novo: Conteudo): Ab
       : aba,
   );
   return { ...abas, lista };
+}
+
+export function edicaoDaNota(abas: Abas, id: string): Edicao | undefined {
+  return abas.lista
+    .flatMap((aba) => aba.historico)
+    .find((conteudo): conteudo is Edicao => conteudo.tipo === "edicao" && conteudo.id === id);
+}
+
+export function edicaoAproveitavel(abas: Abas, id: string, versao: string | undefined): Edicao | undefined {
+  const edicao = edicaoDaNota(abas, id);
+  return edicao && (temTexto(edicao) || edicao.versao === versao) ? edicao : undefined;
+}
+
+export function irPara(abas: Abas, conteudo: Conteudo): Abas {
+  const aba = abas.lista.find((candidata) => candidata.historico.includes(conteudo));
+  if (!aba) return abas;
+  return ativar(substituir(abas, { ...aba, posicao: aba.historico.indexOf(conteudo) }), aba.chave);
+}
+
+export function esquecerNota(abas: Abas, id: string): Abas {
+  const daNota = (conteudo: Conteudo) =>
+    (conteudo.tipo === "nota" || conteudo.tipo === "edicao") && conteudo.id === id;
+  return abas.lista.reduce((atuais, aba) => {
+    const historico = aba.historico.filter((conteudo) => !daNota(conteudo));
+    if (historico.length === aba.historico.length) return atuais;
+    if (historico.length === 0) return fechar(atuais, aba.chave);
+    const anteriores = aba.historico.slice(0, aba.posicao + 1).filter((conteudo) => !daNota(conteudo)).length;
+    return substituir(atuais, { ...aba, historico, posicao: Math.max(0, anteriores - 1) });
+  }, abas);
 }

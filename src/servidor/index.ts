@@ -4,15 +4,37 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { carregarBusca } from "../comum/busca.ts";
 import { escolherVault } from "../comum/vault.ts";
-import { ErroAgora, type NotaCriada, type RespostaErro, type TipoErro } from "../contratos.ts";
-import { criarNota, interpretarNota, lerNota, listarNotas } from "../notas/index.ts";
-import { ErroHttp, lerEntradaNota } from "./entrada.ts";
+import {
+  ErroAgora,
+  type EventoConversa,
+  type Nota,
+  type NotaAberta,
+  type NotaCriada,
+  type RespostaErro,
+  type TipoErro,
+} from "../contratos.ts";
+import {
+  abrirNota,
+  criarNota,
+  editarNota,
+  excluirNota,
+  interpretarNota,
+  lerNota,
+  listarNotas,
+} from "../notas/index.ts";
+import { ErroHttp, lerEntradaConversa, lerEntradaNota, lerEntradaQuestionario } from "./entrada.ts";
 import { lerEstatico } from "./estaticos.ts";
 
 const ENDERECO = "127.0.0.1";
 const NOME_LOCAL = "localhost";
 const PORTA_PADRAO = "4321";
-const STATUS_POR_TIPO: Record<TipoErro, number> = { entrada: 400, ocupado: 503, ambiente: 500 };
+const STATUS_POR_TIPO: Record<TipoErro, number> = { entrada: 400, ocupado: 503, ambiente: 500, conflito: 412 };
+const PROTECOES = {
+  "Content-Security-Policy": "default-src 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Cache-Control": "no-store",
+};
 const RAIZ_WEB = fileURLToPath(new URL("../../web/", import.meta.url));
 
 export interface OpcoesServidor {
@@ -20,14 +42,18 @@ export interface OpcoesServidor {
   raizWeb?: string;
 }
 
-function enviar(resposta: ServerResponse, status: number, tipo: string, conteudo: string): void {
+function enviar(
+  resposta: ServerResponse,
+  status: number,
+  tipo: string,
+  conteudo: string | Buffer,
+  protecoes: Record<string, string> = {},
+): void {
   resposta.writeHead(status, {
     "Content-Type": tipo,
     "Content-Length": Buffer.byteLength(conteudo),
-    "Content-Security-Policy": "default-src 'self'",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Cache-Control": "no-store",
+    ...PROTECOES,
+    ...protecoes,
   });
   resposta.end(conteudo);
 }
@@ -63,6 +89,72 @@ function idDoCaminho(trecho: string): string {
   }
 }
 
+function exigirNota(vault: string, id: string): Nota {
+  const salva = lerNota(vault, id);
+  if (!salva) throw new ErroHttp(404, "Nota não encontrada.");
+  return salva.nota;
+}
+
+function versaoEsperada(pedido: IncomingMessage): string {
+  const versao = /^"([^"]*)"$/.exec(pedido.headers["if-match"]?.trim() ?? "")?.[1];
+  if (versao === undefined) throw new ErroHttp(428, "Informe a versão da nota no cabeçalho If-Match.");
+  return versao;
+}
+
+function enviarNotaAberta(resposta: ServerResponse, aberta: NotaAberta | undefined): void {
+  if (!aberta) throw new ErroHttp(404, "Nota não encontrada.");
+  resposta.setHeader("ETag", `"${aberta.versao}"`);
+  enviarJson(resposta, 200, aberta.nota);
+}
+
+async function atenderNota(vault: string, id: string, pedido: IncomingMessage, resposta: ServerResponse): Promise<void> {
+  if (pedido.method === "GET") return enviarNotaAberta(resposta, abrirNota(vault, id));
+  const versao = versaoEsperada(pedido);
+  if (pedido.method === "PATCH") {
+    const entrada = await lerEntradaNota(pedido);
+    return enviarNotaAberta(resposta, editarNota(vault, id, versao, entrada));
+  }
+  const excluida = excluirNota(vault, id, versao);
+  if (!excluida) throw new ErroHttp(404, "Nota não encontrada.");
+  enviarJson(resposta, 200, excluida);
+}
+
+function sinalDeDesistencia(resposta: ServerResponse): AbortSignal {
+  const controle = new AbortController();
+  resposta.once("close", () => controle.abort());
+  return controle.signal;
+}
+
+async function transmitirConversa(resposta: ServerResponse, trechos: AsyncGenerator<string, void>): Promise<void> {
+  const primeiro = await trechos.next();
+  const enviarEvento = (evento: EventoConversa) => resposta.write(`${JSON.stringify(evento)}\n`);
+  resposta.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", ...PROTECOES });
+  try {
+    if (!primeiro.done) enviarEvento({ tipo: "trecho", texto: primeiro.value });
+    for await (const texto of trechos) enviarEvento({ tipo: "trecho", texto });
+    enviarEvento({ tipo: "fim" });
+  } catch (erro) {
+    enviarEvento({ tipo: "erro", erro: descreverErro(erro).mensagem });
+  }
+  resposta.end();
+}
+
+async function atenderConversa(vault: string, pedido: IncomingMessage, resposta: ServerResponse): Promise<void> {
+  const { mensagens, notaId } = await lerEntradaConversa(pedido);
+  const nota = notaId === undefined ? undefined : exigirNota(vault, notaId);
+  const { conversar, lerChave } = await import("../ia/index.ts");
+  const opcoes = { chave: lerChave(), sinal: sinalDeDesistencia(resposta) };
+  await transmitirConversa(resposta, conversar({ mensagens, nota }, opcoes));
+}
+
+async function atenderQuestionario(vault: string, pedido: IncomingMessage, resposta: ServerResponse): Promise<void> {
+  const { notaId, quantidade } = await lerEntradaQuestionario(pedido);
+  const nota = exigirNota(vault, notaId);
+  const { criarQuestionario, lerChave } = await import("../ia/index.ts");
+  const opcoes = { chave: lerChave(), sinal: sinalDeDesistencia(resposta) };
+  enviarJson(resposta, 200, await criarQuestionario(nota, quantidade, opcoes));
+}
+
 async function atender(
   { vault, raizWeb = RAIZ_WEB }: OpcoesServidor,
   pedido: IncomingMessage,
@@ -81,10 +173,18 @@ async function atender(
 
   const trechoId = /^\/api\/notas\/([^/]+)$/.exec(caminho)?.[1];
   if (trechoId !== undefined) {
-    exigirMetodo(pedido, resposta, "GET");
-    const salva = lerNota(vault, idDoCaminho(trechoId));
-    if (!salva) throw new ErroHttp(404, "Nota não encontrada.");
-    return enviarJson(resposta, 200, salva.nota);
+    exigirMetodo(pedido, resposta, "GET", "PATCH", "DELETE");
+    return atenderNota(vault, idDoCaminho(trechoId), pedido, resposta);
+  }
+
+  if (caminho === "/api/conversa") {
+    exigirMetodo(pedido, resposta, "POST");
+    return atenderConversa(vault, pedido, resposta);
+  }
+
+  if (caminho === "/api/questionario") {
+    exigirMetodo(pedido, resposta, "POST");
+    return atenderQuestionario(vault, pedido, resposta);
   }
 
   if (caminho === "/api/busca") {
@@ -96,23 +196,20 @@ async function atender(
   }
 
   exigirMetodo(pedido, resposta, "GET");
-  if (caminho === "/favicon.ico") return void resposta.writeHead(204).end();
   const estatico = lerEstatico(raizWeb, caminho);
   if (!estatico) throw new ErroHttp(404, "Endereço não encontrado.");
-  enviar(resposta, 200, estatico.tipo, estatico.conteudo);
+  enviar(resposta, 200, estatico.tipo, estatico.conteudo, estatico.protecoes);
+}
+
+function descreverErro(erro: unknown): { status: number; mensagem: string } {
+  if (erro instanceof ErroHttp) return { status: erro.status, mensagem: erro.message };
+  if (erro instanceof ErroAgora) return { status: STATUS_POR_TIPO[erro.tipo], mensagem: erro.message };
+  process.stderr.write(`Erro inesperado: ${erro instanceof Error ? erro.message : String(erro)}\n`);
+  return { status: 500, mensagem: "Erro inesperado no servidor." };
 }
 
 function responderErro(resposta: ServerResponse, erro: unknown): void {
-  let status = 500;
-  let mensagem = "Erro inesperado no servidor.";
-  if (erro instanceof ErroHttp) {
-    ({ status, message: mensagem } = erro);
-  } else if (erro instanceof ErroAgora) {
-    status = STATUS_POR_TIPO[erro.tipo];
-    mensagem = erro.message;
-  } else {
-    process.stderr.write(`Erro inesperado: ${erro instanceof Error ? erro.message : String(erro)}\n`);
-  }
+  const { status, mensagem } = descreverErro(erro);
   const corpo: RespostaErro = { erro: mensagem };
   enviarJson(resposta, status, corpo);
 }
