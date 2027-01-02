@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ErroAgora } from "../contratos.ts";
 
-export const VERSAO_ESQUEMA = 1;
+export const VERSAO_ESQUEMA = 3;
 
 const ESQUEMA = `
   CREATE TABLE arquivos (arquivo TEXT PRIMARY KEY, mtime TEXT NOT NULL, tamanho TEXT NOT NULL, erro TEXT);
@@ -25,7 +25,7 @@ const SEM_PERMISSAO = ["EACCES", "EPERM", "EROFS"];
 class EsquemaInvalido extends Error {}
 
 function semPermissao(pasta: string): ErroAgora {
-  return new ErroAgora(`Sem permissão para criar ou abrir o índice em ${pasta}.`);
+  return new ErroAgora(`Sem permissão para criar ou abrir o índice em ${pasta}.`, "ambiente");
 }
 
 function noDisco<T>(vault: string, pasta: string, acao: () => T): T {
@@ -40,6 +40,7 @@ function noDisco<T>(vault: string, pasta: string, acao: () => T): T {
       const vaultEhPasta = statSync(vault, { throwIfNoEntry: false })?.isDirectory();
       throw new ErroAgora(
         vaultEhPasta ? `${pasta} existe e não é uma pasta.` : `O caminho do vault não é uma pasta: ${vault}`,
+        "ambiente",
       );
     }
     throw erro;
@@ -92,7 +93,7 @@ export function comIndice<T>(vault: string, operacao: (db: DatabaseSync) => T): 
       const codigo = (erro as { errcode?: number }).errcode;
       const primario = codigo === undefined ? undefined : codigo & 0xff;
       if (primario !== undefined && OCUPADO.includes(primario)) {
-        throw new ErroAgora("O índice está ocupado por outro processo. Tente novamente.");
+        throw new ErroAgora("O índice está ocupado por outro processo. Tente novamente.", "ocupado");
       }
       refazer = erro instanceof EsquemaInvalido || (primario !== undefined && CORROMPIDO.includes(primario));
       const transitorio = codigo === BANCO_MOVIDO || codigo === JOURNAL_SUMIU;

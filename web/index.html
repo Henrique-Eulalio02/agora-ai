@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>agora-ai</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/app.ts"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <nav class="faixa" aria-label="Ações">
+      <span class="faixa-marca" aria-hidden="true">a</span>
+      <button type="button" class="botao-icone" id="faixa-nova" data-icone="nova" title="Nova nota (Alt+N)" aria-label="Nova nota"></button>
+      <button type="button" class="botao-icone" id="faixa-abrir" data-icone="abrir" title="Abrir nota (Ctrl/Cmd+O)" aria-label="Abrir nota"></button>
+      <button type="button" class="botao-icone" id="faixa-grafo" data-icone="grafo" title="Abrir grafo" aria-label="Abrir grafo"></button>
+      <button type="button" class="botao-icone" id="faixa-comandos" data-icone="comandos" title="Comandos (Ctrl/Cmd+P)" aria-label="Comandos"></button>
+    </nav>
+
+    <aside class="lateral lateral-esquerda" id="lateral-esquerda" aria-label="Navegação">
+      <div class="lateral-topo" role="tablist" aria-label="Painéis">
+        <button type="button" class="botao-icone" role="tab" id="aba-notas" aria-controls="painel-notas" aria-selected="true" data-icone="notas" title="Notas" aria-label="Notas"></button>
+        <button type="button" class="botao-icone" role="tab" id="aba-busca" aria-controls="painel-busca" aria-selected="false" data-icone="busca" title="Buscar (Ctrl/Cmd+Shift+F)" aria-label="Buscar"></button>
+        <button type="button" class="botao-icone" role="tab" id="aba-tags" aria-controls="painel-tags" aria-selected="false" data-icone="tags" title="Tags" aria-label="Tags"></button>
+      </div>
+      <div class="falha" id="falha" role="alert" hidden>
+        <p id="falha-texto"></p>
+        <button type="button" id="falha-tentar">Tentar de novo</button>
+      </div>
+      <section class="painel" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas">
+        <div class="painel-acoes">
+          <button type="button" class="botao-icone" id="notas-nova" data-icone="nova" title="Nova nota" aria-label="Nova nota"></button>
+          <button type="button" class="botao-icone" id="notas-ordenar" data-icone="ordenar" title="Mudar ordem" aria-label="Mudar ordem"></button>
+        </div>
+        <div class="painel-rolagem" id="notas-lista"></div>
+      </section>
+      <section class="painel" id="painel-busca" role="tabpanel" aria-labelledby="aba-busca" hidden>
+        <label class="campo-busca" data-icone="busca">
+          <input type="search" id="busca" placeholder="Buscar nas notas" aria-label="Buscar nas notas" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="painel-titulo" id="busca-situacao" role="status"></p>
+        <div class="painel-rolagem" id="busca-resultados"></div>
+      </section>
+      <section class="painel" id="painel-tags" role="tabpanel" aria-labelledby="aba-tags" hidden>
+        <div class="painel-rolagem" id="tags-lista"></div>
+      </section>
+      <details class="avisos" id="avisos" hidden>
+        <summary id="avisos-titulo"></summary>
+        <ul id="avisos-lista"></ul>
+      </details>
+      <footer class="lateral-rodape">Meu vault <small id="vault-contagem"></small></footer>
+      <div class="divisor" id="divisor"></div>
+    </aside>
+
+    <main class="centro">
+      <div class="abas">
+        <button type="button" class="botao-icone" id="alternar-esquerda" data-icone="painelEsquerdo" title="Mostrar ou ocultar a lateral" aria-label="Mostrar ou ocultar a lateral" aria-controls="lateral-esquerda"></button>
+        <div class="abas-lista" id="abas" role="tablist" aria-label="Abas abertas"></div>
+        <button type="button" class="botao-icone" id="aba-nova" data-icone="mais" title="Nova aba" aria-label="Nova aba"></button>
+        <button type="button" class="botao-icone empurrar" id="alternar-direita" data-icone="painelDireito" title="Mostrar ou ocultar o sumário" aria-label="Mostrar ou ocultar o sumário" aria-controls="lateral-direita"></button>
+      </div>
+      <header class="cabecalho">
+        <button type="button" class="botao-icone" id="voltar" data-icone="voltar" title="Voltar" aria-label="Voltar"></button>
+        <button type="button" class="botao-icone" id="avancar" data-icone="avancar" title="Avançar" aria-label="Avançar"></button>
+        <span class="cabecalho-titulo" id="cabecalho-titulo"></span>
+        <button type="button" class="botao-icone" id="alternar-modo" title="Alternar leitura e fonte (Ctrl/Cmd+E)" aria-label="Alternar leitura e fonte"></button>
+      </header>
+      <div class="vista" id="vista" role="tabpanel" aria-label="Conteúdo da aba"></div>
+      <div class="status" id="status"></div>
+    </main>
+
+    <aside class="lateral lateral-direita" id="lateral-direita" aria-label="Sumário">
+      <div class="lateral-topo">
+        <span class="botao-icone" data-icone="sumario"></span>
+        <h2 class="painel-titulo">Sumário</h2>
+        <button type="button" class="botao-icone empurrar fechar-gaveta" id="fechar-direita" data-icone="fechar" title="Fechar o sumário" aria-label="Fechar o sumário"></button>
+      </div>
+      <nav class="painel-rolagem" id="sumario" aria-label="Seções da nota"></nav>
+    </aside>
+    <div class="cortina" id="cortina"></div>
+  </div>
+  <dialog class="seletor" id="seletor"></dialog>
+</body>
+</html>

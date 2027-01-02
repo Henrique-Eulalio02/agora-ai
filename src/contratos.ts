@@ -28,7 +28,13 @@ export interface ResultadoBusca {
   titulo: string;
   secao: string;
   trecho: string;
+  partes: ParteTrecho[];
   arquivo: string;
+}
+
+export interface ParteTrecho {
+  texto: string;
+  destaque: boolean;
 }
 
 export interface RespostaBusca {
@@ -43,6 +49,37 @@ export interface OpcoesBusca {
 
 export type Buscar = (vault: string, consulta: string, opcoes: OpcoesBusca) => RespostaBusca;
 
+export type TipoErro = "entrada" | "ocupado" | "ambiente";
+
 export class ErroAgora extends Error {
   override name = "ErroAgora";
+  tipo: TipoErro;
+
+  constructor(mensagem: string, tipo: TipoErro = "entrada") {
+    super(mensagem);
+    this.tipo = tipo;
+  }
+}
+
+export interface ResumoNota {
+  id: string;
+  titulo: string;
+  tags: string[];
+  criado: string;
+}
+
+export interface ListaNotas {
+  notas: ResumoNota[];
+  avisos: RespostaBusca["avisos"];
+}
+
+export type ListarNotas = (vault: string) => ListaNotas;
+
+export interface NotaCriada {
+  id: string;
+  arquivo: string;
+}
+
+export interface RespostaErro {
+  erro: string;
 }
