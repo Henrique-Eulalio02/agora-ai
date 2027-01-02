@@ -1,57 +1,77 @@
+import { SaxesParser } from "/vendor/saxes.js";
 import type { Tamanho } from "./diagrama.ts";
 
 const ESPACO_SVG = "http://www.w3.org/2000/svg";
 const TAMANHO_PADRAO: Tamanho = { largura: 300, altura: 150 };
-const ELEMENTOS_BLOQUEADOS = new Set(["script", "foreignobject", "iframe", "object", "embed", "link", "meta"]);
 
-function medida(valor: string | null): number | undefined {
+interface Raiz {
+  atributos: Map<string, string>;
+  inicio: number;
+  fim: number;
+  fechadaNaAbertura: boolean;
+}
+
+function lerRaiz(codigo: string): Raiz | undefined {
+  const leitor = new SaxesParser({ xmlns: true });
+  let raiz: Raiz | undefined;
+  let primeira = true;
+  leitor.on("opentag", (elemento) => {
+    if (primeira && elemento.local === "svg" && elemento.uri === ESPACO_SVG) {
+      raiz = {
+        atributos: new Map(Object.values(elemento.attributes).map(({ name, value }) => [name, value])),
+        inicio: codigo.lastIndexOf("<", leitor.position - 1),
+        fim: leitor.position,
+        fechadaNaAbertura: elemento.isSelfClosing,
+      };
+    }
+    primeira = false;
+  });
+  try {
+    leitor.write(codigo).close();
+  } catch {
+    return undefined;
+  }
+  return raiz;
+}
+
+function escapar(valor: string): string {
+  return valor
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("\t", "&#9;")
+    .replaceAll("\n", "&#10;")
+    .replaceAll("\r", "&#13;");
+}
+
+function reescreverRaiz(codigo: string, { atributos, inicio, fim, fechadaNaAbertura }: Raiz): string {
+  const nome = /^<([^\s/>]+)/.exec(codigo.slice(inicio))?.[1] ?? "svg";
+  const lista = Array.from(atributos, ([chave, valor]) => ` ${chave}="${escapar(valor)}"`).join("");
+  return `${codigo.slice(0, inicio)}<${nome}${lista}${fechadaNaAbertura ? "/>" : ">"}${codigo.slice(fim)}`;
+}
+
+function medida(valor: string | undefined): number | undefined {
   const numero = /^\s*\d+(?:\.\d+)?(?:px)?\s*$/.test(valor ?? "") ? Number.parseFloat(valor ?? "") : 0;
   return numero > 0 ? numero : undefined;
 }
 
-function tamanhoDaCaixa(raiz: Element): Tamanho | undefined {
-  const [, , largura = 0, altura = 0] = (raiz.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+function tamanhoDaCaixa(caixa: string | undefined): Tamanho | undefined {
+  const [, , largura = 0, altura = 0] = (caixa ?? "").trim().split(/[\s,]+/).map(Number);
   return largura > 0 && altura > 0 ? { largura, altura } : undefined;
-}
-
-function urlSegura(valor: string): boolean {
-  const normalizado = valor.trim().replace(/[\u0000-\u001F\u007F\s]+/g, "").toLowerCase();
-  return normalizado.startsWith("#") || normalizado.startsWith("http://") || normalizado.startsWith("https://");
-}
-
-function sanitizarSvg(raiz: Element): void {
-  const elementos = [raiz, ...Array.from(raiz.querySelectorAll("*"))];
-  for (const elemento of elementos) {
-    if (ELEMENTOS_BLOQUEADOS.has(elemento.localName.toLowerCase())) {
-      elemento.remove();
-      continue;
-    }
-    for (const atributo of Array.from(elemento.attributes)) {
-      const nome = atributo.name.toLowerCase();
-      const valor = atributo.value;
-      if (nome.startsWith("on")) {
-        elemento.removeAttribute(atributo.name);
-        continue;
-      }
-      if ((nome === "href" || nome === "xlink:href") && !urlSegura(valor)) {
-        elemento.removeAttribute(atributo.name);
-      }
-    }
-  }
 }
 
 export function prepararSvg(codigo: string): { svg: string; tamanho: Tamanho } | undefined {
   const comEspaco = /<svg[^>]*\sxmlns\s*=/.test(codigo) ? codigo : codigo.replace(/<svg(?=[\s/>])/, `<svg xmlns="${ESPACO_SVG}"`);
-  const documento = new DOMParser().parseFromString(comEspaco.trim(), "image/svg+xml");
-  const raiz = documento.documentElement;
-  if (raiz.localName !== "svg" || raiz.namespaceURI !== ESPACO_SVG || documento.querySelector("parsererror")) return undefined;
-  sanitizarSvg(raiz);
-  const caixa = tamanhoDaCaixa(raiz);
-  const largura = medida(raiz.getAttribute("width"));
-  const altura = medida(raiz.getAttribute("height"));
+  const texto = comEspaco.trim();
+  const raiz = lerRaiz(texto);
+  if (!raiz) return undefined;
+  const { atributos } = raiz;
+  const caixa = tamanhoDaCaixa(atributos.get("viewBox"));
+  const largura = medida(atributos.get("width"));
+  const altura = medida(atributos.get("height"));
   const tamanho = largura && altura ? { largura, altura } : (caixa ?? TAMANHO_PADRAO);
-  if (!caixa) raiz.setAttribute("viewBox", `0 0 ${tamanho.largura} ${tamanho.altura}`);
-  raiz.setAttribute("width", String(tamanho.largura));
-  raiz.setAttribute("height", String(tamanho.altura));
-  return { svg: new XMLSerializer().serializeToString(raiz), tamanho };
+  if (!caixa) atributos.set("viewBox", `0 0 ${tamanho.largura} ${tamanho.altura}`);
+  atributos.set("width", String(tamanho.largura));
+  atributos.set("height", String(tamanho.altura));
+  return { svg: reescreverRaiz(texto, raiz), tamanho };
 }

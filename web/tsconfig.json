@@ -6,6 +6,7 @@
     "paths": {
       "/vendor/marked.js": ["../node_modules/marked/lib/marked.d.ts"],
       "/vendor/parse5.js": ["../src/servidor/parse5.ts"],
+      "/vendor/saxes.js": ["../src/servidor/saxes.ts"],
       "/vendor/prosemirror.js": ["../src/servidor/prosemirror.ts"]
     }
   },
