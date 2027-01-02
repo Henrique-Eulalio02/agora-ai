@@ -1,5 +1,6 @@
+import { criarDiagrama, formatoDaLinguagem } from "./diagrama.ts";
 import { cssDaFonte, lerEstilo } from "./estilos.ts";
-import type { LigacoesMarkdown, MontarMarkdown, NoMarkdown } from "./tipos.ts";
+import type { ElementoMarkdown, LigacoesMarkdown, MontarMarkdown, NoMarkdown } from "./tipos.ts";
 
 function ligarNota(elemento: HTMLElement, titulo: string, ligacoes: LigacoesMarkdown): void {
   elemento.setAttribute("href", "#");
@@ -20,7 +21,12 @@ function aplicarEstilo(elemento: HTMLElement, declaracoes: string): void {
   if (estilo?.tamanho !== undefined) elemento.style.fontSize = `${estilo.tamanho}px`;
 }
 
-function montarNo(no: NoMarkdown, ligacoes: LigacoesMarkdown): Node {
+function desenharBloco(no: ElementoMarkdown, bloco: HTMLElement): HTMLElement {
+  const formato = no.tag === "pre" ? formatoDaLinguagem(no.atributos["data-linguagem"]) : undefined;
+  return formato ? criarDiagrama(formato, bloco.textContent, bloco) : bloco;
+}
+
+function montarNo(no: NoMarkdown, ligacoes: LigacoesMarkdown, comDiagramas: boolean): Node {
   if (typeof no === "string") return document.createTextNode(no);
   const elemento = document.createElement(no.tag);
   for (const [nome, valor] of Object.entries(no.atributos)) {
@@ -28,12 +34,16 @@ function montarNo(no: NoMarkdown, ligacoes: LigacoesMarkdown): Node {
     else elemento.setAttribute(nome, valor);
   }
   if (no.notaLigada !== undefined) ligarNota(elemento, no.notaLigada, ligacoes);
-  for (const filho of no.filhos) elemento.appendChild(montarNo(filho, ligacoes));
-  return elemento;
+  for (const filho of no.filhos) elemento.appendChild(montarNo(filho, ligacoes, comDiagramas));
+  return comDiagramas ? desenharBloco(no, elemento) : elemento;
 }
 
-export const montarMarkdown: MontarMarkdown = (nos, ligacoes) => {
+function montarNos(nos: NoMarkdown[], ligacoes: LigacoesMarkdown, comDiagramas: boolean): DocumentFragment {
   const fragmento = document.createDocumentFragment();
-  for (const no of nos) fragmento.appendChild(montarNo(no, ligacoes));
+  for (const no of nos) fragmento.appendChild(montarNo(no, ligacoes, comDiagramas));
   return fragmento;
-};
+}
+
+export const montarMarkdown: MontarMarkdown = (nos, ligacoes) => montarNos(nos, ligacoes, true);
+
+export const montarMarkdownParcial: MontarMarkdown = (nos, ligacoes) => montarNos(nos, ligacoes, false);

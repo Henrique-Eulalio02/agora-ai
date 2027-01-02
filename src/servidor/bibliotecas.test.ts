@@ -15,3 +15,9 @@ test("não entrega outros pacotes", () => {
   expect(lerEstatico(raizWeb, "/vendor/esbuild.js")).toBeUndefined();
   expect(lerEstatico(raizWeb, "/vendor/constructor")).toBeUndefined();
 });
+
+test("entrega o leitor de XML em um único módulo, sem importações pendentes", () => {
+  const { conteudo } = lerEstatico(raizWeb, "/vendor/saxes.js")!;
+  expect(conteudo).toContain("SaxesParser");
+  expect(conteudo).not.toMatch(/\bfrom\s*["']/);
+});

@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>agora-ai</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="/assets/icone.png?v=2">
+  <link rel="icon" type="image/svg+xml" href="/assets/icone.svg?v=2">
   <link rel="stylesheet" href="/estilo.css">
   <script type="module" src="/app.ts"></script>
 </head>
 <body>
   <div class="app" id="app">
     <nav class="faixa" aria-label="Ações">
-      <span class="faixa-marca" aria-hidden="true">a</span>
+      <span class="faixa-marca" aria-hidden="true"><img src="/assets/marca.svg" alt=""></span>
       <button type="button" class="botao-icone" id="faixa-nova" data-icone="nova" title="Nova nota (Alt+N)" aria-label="Nova nota"></button>
       <button type="button" class="botao-icone" id="faixa-abrir" data-icone="abrir" title="Abrir nota (Ctrl/Cmd+O)" aria-label="Abrir nota"></button>
       <button type="button" class="botao-icone" id="faixa-grafo" data-icone="grafo" title="Abrir grafo" aria-label="Abrir grafo"></button>
+      <button type="button" class="botao-icone" id="faixa-conversa" data-icone="conversa" title="Conversar (Ctrl/Cmd+J)" aria-label="Conversar"></button>
       <button type="button" class="botao-icone" id="faixa-comandos" data-icone="comandos" title="Comandos (Ctrl/Cmd+P)" aria-label="Comandos"></button>
     </nav>
 
@@ -58,28 +61,49 @@
         <button type="button" class="botao-icone" id="alternar-esquerda" data-icone="painelEsquerdo" title="Mostrar ou ocultar a lateral" aria-label="Mostrar ou ocultar a lateral" aria-controls="lateral-esquerda"></button>
         <div class="abas-lista" id="abas" role="tablist" aria-label="Abas abertas"></div>
         <button type="button" class="botao-icone" id="aba-nova" data-icone="mais" title="Nova aba" aria-label="Nova aba"></button>
-        <button type="button" class="botao-icone empurrar" id="alternar-direita" data-icone="painelDireito" title="Mostrar ou ocultar o sumário" aria-label="Mostrar ou ocultar o sumário" aria-controls="lateral-direita"></button>
+        <button type="button" class="botao-icone empurrar" id="alternar-direita" data-icone="painelDireito" title="Mostrar ou ocultar o painel direito" aria-label="Mostrar ou ocultar o painel direito" aria-controls="lateral-direita"></button>
       </div>
       <header class="cabecalho">
         <button type="button" class="botao-icone" id="voltar" data-icone="voltar" title="Voltar" aria-label="Voltar"></button>
         <button type="button" class="botao-icone" id="avancar" data-icone="avancar" title="Avançar" aria-label="Avançar"></button>
         <span class="cabecalho-titulo" id="cabecalho-titulo"></span>
+        <button type="button" class="botao-secundario botao-com-icone" id="criar-questionario" data-icone="questionario" title="Criar um questionário sobre esta nota" hidden>Questionário</button>
+        <button type="button" class="botao-secundario botao-com-icone" id="editar-nota" data-icone="editar" title="Editar esta nota" hidden>Editar</button>
+        <button type="button" class="botao-icone" id="excluir-nota" data-icone="apagar" title="Excluir esta nota" aria-label="Excluir esta nota" hidden></button>
         <button type="button" class="botao-icone" id="alternar-modo" title="Alternar leitura e fonte (Ctrl/Cmd+E)" aria-label="Alternar leitura e fonte"></button>
       </header>
       <div class="vista" id="vista" role="tabpanel" aria-label="Conteúdo da aba"></div>
       <div class="status" id="status"></div>
     </main>
 
-    <aside class="lateral lateral-direita" id="lateral-direita" aria-label="Sumário">
+    <aside class="lateral lateral-direita" id="lateral-direita" aria-label="Sumário e conversa">
       <div class="lateral-topo">
-        <span class="botao-icone" data-icone="sumario"></span>
-        <h2 class="painel-titulo">Sumário</h2>
-        <button type="button" class="botao-icone empurrar fechar-gaveta" id="fechar-direita" data-icone="fechar" title="Fechar o sumário" aria-label="Fechar o sumário"></button>
+        <div class="guias" role="tablist" aria-label="Painel direito">
+          <button type="button" class="guia" role="tab" id="guia-sumario" aria-controls="painel-sumario" aria-selected="true" data-icone="sumario">Sumário</button>
+          <button type="button" class="guia" role="tab" id="guia-conversa" aria-controls="painel-conversa" aria-selected="false" data-icone="conversa">Conversa</button>
+        </div>
+        <button type="button" class="botao-icone empurrar fechar-gaveta" id="fechar-direita" data-icone="fechar" title="Fechar o painel" aria-label="Fechar o painel"></button>
       </div>
-      <nav class="painel-rolagem" id="sumario" aria-label="Seções da nota"></nav>
+      <section class="painel" id="painel-sumario" role="tabpanel" aria-labelledby="guia-sumario">
+        <nav class="painel-rolagem" id="sumario" aria-label="Seções da nota"></nav>
+      </section>
+      <section class="painel" id="painel-conversa" role="tabpanel" aria-labelledby="guia-conversa" hidden>
+        <div class="conversa-topo">
+          <p class="conversa-assunto" id="conversa-assunto"></p>
+          <button type="button" class="botao-icone" id="conversa-limpar" data-icone="apagar" title="Apagar esta conversa" aria-label="Apagar esta conversa" hidden></button>
+        </div>
+        <div class="conversa-mensagens" id="conversa-mensagens" tabindex="0" role="region" aria-label="Mensagens"></div>
+        <p class="somente-leitor" id="conversa-situacao" role="status"></p>
+        <div class="conversa-envio">
+          <textarea id="conversa-campo" rows="1" placeholder="Pergunte algo" aria-label="Mensagem"></textarea>
+          <button type="button" class="conversa-enviar" id="conversa-enviar"></button>
+        </div>
+      </section>
     </aside>
     <div class="cortina" id="cortina"></div>
   </div>
   <dialog class="seletor" id="seletor"></dialog>
+  <dialog class="confirmacao" id="confirmacao"></dialog>
+  <p class="aviso-breve" id="aviso-breve" role="status"></p>
 </body>
 </html>
