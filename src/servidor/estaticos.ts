@@ -18,26 +18,29 @@ const FIXOS: Record<string, { nome: string; tipo: string }> = {
 
 const MARKED = fileURLToPath(import.meta.resolve("marked"));
 
-const PROSEMIRROR = fileURLToPath(new URL("./prosemirror.ts", import.meta.url));
+const pacotes = new Map<string, string>();
 
-let pacoteDoEditor: string | undefined;
-
-function empacotarEditor(): string {
-  pacoteDoEditor ??= buildSync({
-    entryPoints: [PROSEMIRROR],
+function empacotar(arquivo: string): string {
+  const pronto = pacotes.get(arquivo);
+  if (pronto !== undefined) return pronto;
+  const [pacote] = buildSync({
+    entryPoints: [fileURLToPath(new URL(arquivo, import.meta.url))],
     bundle: true,
     format: "esm",
     target: "es2022",
     minify: true,
     write: false,
     logLevel: "silent",
-  }).outputFiles[0]?.text;
-  return pacoteDoEditor ?? "";
+  }).outputFiles;
+  const conteudo = pacote?.text ?? "";
+  pacotes.set(arquivo, conteudo);
+  return conteudo;
 }
 
 const BIBLIOTECAS: Record<string, () => string> = {
   "/vendor/marked.js": () => readFileSync(MARKED, "utf8"),
-  "/vendor/prosemirror.js": empacotarEditor,
+  "/vendor/parse5.js": () => empacotar("./parse5.ts"),
+  "/vendor/prosemirror.js": () => empacotar("./prosemirror.ts"),
 };
 
 const MODULO = /^\/([\w-][\w.-]*\.ts)$/;

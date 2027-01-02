@@ -2,6 +2,7 @@ import { Fragment, Slice } from "/vendor/prosemirror.js";
 import type { Mark, Node as No } from "/vendor/prosemirror.js";
 import { esquema } from "./editor-esquema.ts";
 import { markdownParaDocumento } from "./editor-markdown.ts";
+import { lerHtml } from "./editor-html.ts";
 import { fonteValida, TAMANHO_PADRAO, TAMANHOS } from "./estilos.ts";
 import type { DeveColarComoTexto, FatiaDoMarkdown, PrepararHtmlColado } from "./tipos.ts";
 
@@ -969,8 +970,6 @@ function escreverHtml(no: No): string {
   }
 }
 
-const interpretarHtml = (html: string) => new DOMParser().parseFromString(html, "text/html");
-
 function atributoDoProprioEditor(elemento: Element, nome: string): boolean {
   if (nome === "data-pm-slice" || nome === "href" || nome === "src" || nome === "srcset") return true;
   if (nome.startsWith("on")) return true;
@@ -1007,7 +1006,7 @@ function limparHtmlProprio(pagina: Document): string {
 }
 
 export const prepararHtml: PrepararHtmlColado = (html) => {
-  const pagina = interpretarHtml(html);
+  const pagina = lerHtml(html);
   if (veioDoProprioEditor(pagina)) return limparHtmlProprio(pagina);
   const documento = lerDocumento(pagina);
   return documento ? escreverHtml(documento) : "";
@@ -1041,7 +1040,7 @@ function semFormatacao(documento: No): boolean {
 export const deveColarComoTexto: DeveColarComoTexto = (html, texto, tipos) => {
   if (texto !== "" && tipos.includes("vscode-editor-data")) return true;
   if (html.trim() === "") return true;
-  const pagina = interpretarHtml(html);
+  const pagina = lerHtml(html);
   if (veioDoProprioEditor(pagina)) return false;
   if (texto === "") return false;
   if (ehCodigoColorido(pagina)) return true;
@@ -1166,7 +1165,7 @@ export function fatiaDoTextoColado({
 }): Slice {
   const normalizado = texto.replace(/\r\n?/g, "\n");
   const variasLinhas = normalizado.includes("\n");
-  const deEditorDeCodigo = dadosDoEditor !== "" || (html.trim() !== "" && ehCodigoColorido(interpretarHtml(html)));
+  const deEditorDeCodigo = dadosDoEditor !== "" || (html.trim() !== "" && ehCodigoColorido(lerHtml(html)));
   if (deEditorDeCodigo) {
     const modo = modoDoEditor(dadosDoEditor);
     if (modo === "markdown") return fatiaDoMarkdown(normalizado);

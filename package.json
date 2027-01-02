@@ -25,6 +25,7 @@
   "dependencies": {
     "esbuild": "^0.28.2",
     "marked": "^18.4.5",
+    "parse5": "^8.1.1",
     "prosemirror-commands": "^1.7.3",
     "prosemirror-history": "^1.5.3",
     "prosemirror-inputrules": "^1.7.0",

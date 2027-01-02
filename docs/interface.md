@@ -38,6 +38,7 @@ O texto é editado já formatado e gravado em markdown. O que o markdown não te
 
 - **Permitidos:** `u`, `mark`, `b`, `strong`, `i`, `em`, `s`, `del`, `strike`, `br` e `span` com só essas três propriedades, nos valores de `web/estilos.ts`. Qualquer outro HTML aparece como texto.
 - **Colagem:** a formatação de páginas, documentos e markdown é mantida. Cores neutras, fonte e tamanho predominantes do original viram o padrão da tela, para o texto continuar legível no fundo escuro. `Ctrl/Cmd+Shift+V` cola sem formatação.
+- **Segurança:** o HTML colado é lido pelo `parse5`, sem passar pelo leitor do navegador, e remontado só com o que o editor permite.
 - **Fonte:** `Ctrl/Cmd+E` mostra o markdown da nota nova, que também pode ser editado.
 - **Quebras:** uma quebra simples de linha no arquivo também aparece como quebra na leitura.
 - **Não é mantido:** linhas em branco repetidas, pois o markdown não as representa.

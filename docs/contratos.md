@@ -24,7 +24,7 @@ Os tipos ficam em `src/contratos.ts`. Estas são as regras que eles não express
 
 Erros respondem `RespostaErro`: `entrada` vira 400, `ocupado` 503, `ambiente` e inesperados 500.
 
-- **Arquivos da tela:** `web/index.html`, `web/estilo.css` e módulos `web/*.ts`, sem testes. O servidor remove os tipos ao entregar, então `web/` importa de `src/` somente com `import type`. As bibliotecas são servidas em `/vendor/marked.js` e `/vendor/prosemirror.js`; esta é empacotada pelo servidor no primeiro pedido.
+- **Arquivos da tela:** `web/index.html`, `web/estilo.css` e módulos `web/*.ts`, sem testes. O servidor remove os tipos ao entregar, então `web/` importa de `src/` somente com `import type`. As bibliotecas são servidas em `/vendor/marked.js`, `/vendor/parse5.js` e `/vendor/prosemirror.js`; as duas últimas são empacotadas pelo servidor no primeiro pedido.
 - **Segurança:** só aceita `Host` local, recusa `Origin` de outra origem, exige `application/json` no POST, limita o corpo a 1 MB e envia `Content-Security-Policy: default-src 'self'`.
 - **Texto das notas:** a tela nunca insere HTML vindo da nota. O `marked` só separa o markdown em tokens, e a tela cria os elementos permitidos um a um.
 - **Visual:** ver [interface.md](interface.md).
