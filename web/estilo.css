@@ -17,6 +17,9 @@
   --roxo-fundo: rgb(139 92 246 / 16%);
   --roxo-borda: rgb(139 92 246 / 45%);
   --marca: rgb(139 92 246 / 42%);
+  --reticula:
+    radial-gradient(circle, var(--roxo-vivo) 1.2px, transparent 1.7px) 0 0 / 8px 8px,
+    radial-gradient(circle, var(--roxo-vivo) 1.2px, transparent 1.7px) 4px 4px / 8px 8px;
   --erro: #fb7f86;
   --fonte: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   --fonte-codigo: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -821,7 +824,29 @@ button.tag:hover {
 }
 
 .editor {
+  position: relative;
+  isolation: isolate;
   min-height: 100%;
+  overflow-x: clip;
+}
+
+.editor .folha {
+  position: relative;
+}
+
+.editor .folha::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: -1;
+  width: min(720px, 100%);
+  height: 190px;
+  translate: -50%;
+  background: var(--reticula);
+  mask-image: radial-gradient(50% 100% at 50% 0%, #000 45%, rgb(0 0 0 / 55%) 75%, transparent 100%);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .barra {
@@ -1085,6 +1110,29 @@ textarea.editor-corpo {
   background: radial-gradient(60% 50% at 50% 0%, rgb(124 58 237 / 22%), transparent) var(--fundo);
 }
 
+.centro:has(.inicio) {
+  isolation: isolate;
+}
+
+.centro:has(.inicio)::before {
+  content: "";
+  position: absolute;
+  top: var(--altura-topo);
+  left: 50%;
+  z-index: -1;
+  width: min(720px, 100%);
+  height: 230px;
+  translate: -50%;
+  background: var(--reticula);
+  mask-image: radial-gradient(50% 100% at 50% 0%, #000 45%, rgb(0 0 0 / 55%) 75%, transparent 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.centro:has(.inicio) .cabecalho-titulo {
+  visibility: hidden;
+}
+
 .inicio > * {
   width: 100%;
   max-width: 720px;
@@ -1152,6 +1200,9 @@ textarea.editor-corpo {
 }
 
 .cartao {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1168,6 +1219,22 @@ textarea.editor-corpo {
 .cartao:hover {
   border-color: var(--roxo-borda);
   background: var(--fundo-elevado);
+}
+
+.cartao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--reticula);
+  mask-image: radial-gradient(70% 90% at 100% 0%, #000, transparent);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.cartao:hover::after,
+.cartao:focus-visible::after {
+  opacity: 0.85;
 }
 
 .cartao strong {
