@@ -969,7 +969,7 @@ function escreverHtml(no: No): string {
   }
 }
 
-const interpretarHtml = (html: string) => new DOMParser().parseFromString(prepararHtml(html), "text/html");
+const interpretarHtml = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
 function atributoDoProprioEditor(elemento: Element, nome: string): boolean {
   if (nome === "data-pm-slice" || nome === "href" || nome === "src" || nome === "srcset") return true;

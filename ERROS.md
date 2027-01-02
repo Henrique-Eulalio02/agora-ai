@@ -59,3 +59,12 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** o padrão virou uma expressão regular com a opção `g`.
 - **Regra:** para trocar todas as ocorrências, use `replaceAll` ou uma expressão regular com `g`, também nos testes.
 - **Verificação:** ci:codeql
+
+## E006 — Sugestão automática do CodeQL criou uma chamada sem fim
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** o job `testes` do PR #6 falhou em 53 testes com `Maximum call stack size exceeded`, e colar texto formatado quebrava.
+- **Causa:** a correção sugerida pelo GitHub fez `interpretarHtml` chamar `prepararHtml`, que já chamava `interpretarHtml`, e entrou sem rodar o check.
+- **Correção:** `interpretarHtml` voltou a só interpretar o HTML; a limpeza continua em `prepararHtml`.
+- **Regra:** trate a sugestão automática como código de terceiros: leia quem chama a função e rode `npm run check` antes de aceitar.
+- **Verificação:** teste:web/editor-colagem-seguranca.test.ts
