@@ -55,6 +55,7 @@ const BIBLIOTECAS: Record<string, () => string> = {
   "/vendor/marked.js": () => readFileSync(MARKED, "utf8"),
   "/vendor/mermaid.js": () => readFileSync(MERMAID, "utf8"),
   "/vendor/parse5.js": () => empacotar("./parse5.ts"),
+  "/vendor/saxes.js": () => empacotar("./saxes.ts"),
   "/vendor/prosemirror.js": () => empacotar("./prosemirror.ts"),
 };
 

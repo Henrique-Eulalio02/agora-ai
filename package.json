@@ -37,6 +37,7 @@
     "prosemirror-schema-list": "^1.6.1",
     "prosemirror-state": "^1.4.4",
     "prosemirror-view": "^1.46.0",
+    "saxes": "^6.0.0",
     "yaml": "^2.9.1"
   },
   "bin": {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { beforeAll, afterAll, expect, test, vi } from "vitest";
 import { prepararSvg } from "./diagrama-svg.ts";
@@ -31,3 +32,17 @@ test.each(["", "texto", "<svg><rect></svg>", "<html><svg/></html>", '<svg xmlns=
   "recusa o que não é um SVG válido: %j",
   (codigo) => expect(prepararSvg(codigo)).toBeUndefined(),
 );
+
+test("reescreve só a raiz e preserva o resto do desenho", () => {
+  const pronto = prepararSvg('<?xml version="1.0"?><svg viewBox="0 0 10 20" data-nota="a &amp; &quot;b&quot;"><text>1 &lt; 2</text></svg>');
+  expect(pronto?.svg).toBe(
+    '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20" data-nota="a &amp; &quot;b&quot;" width="10" height="20"><text>1 &lt; 2</text></svg>',
+  );
+});
+
+test("[E008] os diagramas não passam o texto da nota a um leitor de DOM", () => {
+  for (const nome of ["diagrama-svg.ts", "diagrama.ts", "moldura.ts"]) {
+    const codigo = readFileSync(new URL(nome, import.meta.url), "utf8");
+    expect(codigo).not.toMatch(/parseFromString|createContextualFragment/);
+  }
+});

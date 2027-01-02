@@ -77,3 +77,12 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** um `ResizeObserver` no painel ajusta a altura do campo sempre que o painel aparece ou muda de tamanho.
 - **Regra:** não guarde medidas de um elemento oculto; meça quando ele aparecer e teste todos os caminhos que o abrem.
 - **Verificação:** teste:web/conversa.test.ts
+
+## E008 — SVG da nota lido com DOMParser barrado pelo CodeQL
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** o CodeQL barrou o PR #12 com um alerta de gravidade alta em `web/diagrama-svg.ts`, e a correção automática não o removeu.
+- **Causa:** o texto do bloco `svg` era passado ao `DOMParser`; higienizar depois da leitura não muda o que o CodeQL aponta.
+- **Correção:** o SVG é validado com o leitor de XML `saxes`, sem criar DOM, e só a tag raiz é reescrita.
+- **Regra:** nos diagramas, não passe o texto da nota a `parseFromString` nem a `createContextualFragment`, e confira no PR se o alerta sumiu.
+- **Verificação:** teste:web/diagrama-svg.test.ts
