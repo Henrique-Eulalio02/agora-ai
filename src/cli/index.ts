@@ -12,9 +12,11 @@ const AJUDA = `Uso:
   agora nova "Título" [--tags a,b] [--arquivo caminho]   cria uma nota (corpo do arquivo ou do stdin)
   agora buscar "termos" [--limite n]                     procura nas notas
   agora ler <id>                                         mostra uma nota
+  agora ia "pergunta"                                    pergunta à OpenAI
   agora ajuda                                            mostra esta ajuda
 
 Vault: variável AGORA_VAULT (padrão: ~/Documents/agora-vault).
+Chave da OpenAI: variável OPENAI_API_KEY ou arquivo .env do projeto.
 `;
 
 const vault = escolherVault();
@@ -142,6 +144,20 @@ function ler(args: string[]): void {
   process.stdout.write(corpo);
 }
 
+async function ia(args: string[]): Promise<void> {
+  const pergunta = unico(argumentos(args, {}).positionals, 'agora ia "pergunta"');
+  const { lerChave, perguntar } = await import("../ia/index.ts");
+  let comecou = false;
+  try {
+    for await (const trecho of perguntar(pergunta, { chave: lerChave() })) {
+      process.stdout.write(trecho);
+      comecou = true;
+    }
+  } finally {
+    if (comecou) process.stdout.write("\n");
+  }
+}
+
 async function executar([comando, ...args]: string[]): Promise<void> {
   if (comando === undefined || comando === "ajuda" || comando === "--help" || args[0] === "--help") {
     process.stdout.write(AJUDA);
@@ -151,6 +167,8 @@ async function executar([comando, ...args]: string[]): Promise<void> {
     await buscar(args);
   } else if (comando === "ler") {
     ler(args);
+  } else if (comando === "ia") {
+    await ia(args);
   } else {
     throw new ErroAgora(`Comando desconhecido: ${comando}. Veja "agora ajuda".`);
   }

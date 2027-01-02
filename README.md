@@ -27,6 +27,17 @@ Como o laço funciona: [docs/noodle.md](docs/noodle.md).
 
        sh scripts/noodle.sh
 
+## Inteligência artificial
+
+O `agora ia "pergunta"` usa a API da OpenAI, que é paga à parte do ChatGPT.
+
+1. Crie uma chave em https://platform.openai.com/settings/organization/api-keys, com um limite mensal de gasto.
+2. Crie o arquivo `.env` na raiz do projeto, que o git ignora:
+
+       OPENAI_API_KEY=sua-chave
+
+O `.env` guarda a chave em texto puro. Não o compartilhe nem o copie para outra pasta.
+
 ## Limite conhecido
 
 Os agentes rodam sem pedir permissão, no seu usuário do macOS. O token restrito evita uso
