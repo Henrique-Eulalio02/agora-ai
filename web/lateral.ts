@@ -270,6 +270,7 @@ export function iniciarLateral(disposicao: Disposicao, acoes: AcoesLateral) {
   desenharTags();
 
   return {
+    refazerBusca: () => void buscar(),
     marcarAtiva,
     abrirPainel,
     focarBusca,

@@ -1,6 +1,7 @@
 import type { ResumoNota } from "../src/contratos.ts";
-import type { Rascunho } from "./abas.ts";
+import type { Edicao, Rascunho } from "./abas.ts";
 import { aoAbrir, criar, criarBotao, formatarData, formatarDataCurta } from "./dom.ts";
+import { acrescentarAoCorpo, conversaoPreserva } from "./edicao.ts";
 import { criarEditorDeTexto } from "./editor.ts";
 import { icone, type NomeIcone } from "./icones.ts";
 import type { EditorDeTexto, NotaCarregada } from "./tipos.ts";
@@ -35,7 +36,10 @@ export function vistaInicio(notas: readonly ResumoNota[] | undefined, acoes: Aco
     acaoDeInicio("Abrir nota", "abrir", acoes.abrirSeletorDeNotas),
     acaoDeInicio("Ver grafo", "grafo", acoes.abrirGrafo),
   );
-  secao.append(criar("h1", "O que vamos estudar hoje?"), criar("p", resumoDoVault(notas), "inicio-resumo"), botoes);
+  const logo = criar("img", "", "inicio-logo");
+  logo.src = "/assets/logo.svg";
+  logo.alt = "ágora.ai";
+  secao.append(logo, criar("h1", "O que vamos estudar hoje?"), criar("p", resumoDoVault(notas), "inicio-resumo"), botoes);
   if (!notas || notas.length === 0) return secao;
 
   const cartoes = criar("div", "", "cartoes");
@@ -95,10 +99,26 @@ export interface Editor {
   salvando: boolean;
   focarUltimo: () => void;
   definirEnvio: (ativo: boolean) => void;
-  mostrarFalha: (mensagem: string | undefined) => void;
+  mostrarFalha: (mensagem: string | undefined, saida?: SaidaDaFalha) => void;
+  acrescentar: (texto: string) => void;
 }
 
-export function criarEditor(rascunho: Rascunho, aoDigitar: () => void, salvar: () => void): Editor {
+export interface SaidaDaFalha {
+  texto: string;
+  agir: () => void;
+}
+
+const AVISO_DO_MODO_FONTE =
+  "Esta nota tem trechos que o editor visual reescreveria, como HTML, notas de rodapé ou fórmulas. Por isso ela está no modo fonte.";
+
+export function criarEditor(
+  rascunho: Rascunho | Edicao,
+  aoDigitar: () => void,
+  salvar: () => void,
+  cancelar?: () => void,
+): Editor {
+  const textoDoBotao = cancelar ? "Salvar alterações" : "Salvar nota";
+  const precisaDaFonte = () => cancelar !== undefined && !conversaoPreserva(rascunho.corpo);
   const formulario = criar("form", "", "editor");
   formulario.noValidate = true;
 
@@ -116,6 +136,7 @@ export function criarEditor(rascunho: Rascunho, aoDigitar: () => void, salvar: (
 
   const texto = criarEditorDeTexto({
     inicial: rascunho.corpo,
+    emFonte: precisaDaFonte(),
     aoMudar: (corpo) => {
       rascunho.corpo = corpo;
       aoDigitar();
@@ -129,11 +150,23 @@ export function criarEditor(rascunho: Rascunho, aoDigitar: () => void, salvar: (
   const falha = criar("span", "", "editor-falha");
   falha.setAttribute("role", "alert");
   falha.hidden = true;
-  const botao = criar("button", "Salvar nota", "botao-principal");
+  const botaoDeSaida = criarBotao("", "botao-contorno");
+  botaoDeSaida.hidden = true;
+  let sairDaFalha = () => {};
+  botaoDeSaida.addEventListener("click", () => sairDaFalha());
+  const botao = criar("button", textoDoBotao, "botao-principal");
   botao.type = "submit";
-  acoes.append(criar("span", "Ctrl/Cmd+S"), falha, botao);
+  acoes.append(falha, criar("span", "Ctrl/Cmd+S"), botaoDeSaida);
+  if (cancelar) {
+    const botaoCancelar = criarBotao("Cancelar", "botao-contorno");
+    botaoCancelar.addEventListener("click", cancelar);
+    acoes.append(botaoCancelar);
+  }
+  acoes.append(botao);
+  const avisoDaFonte = criar("p", AVISO_DO_MODO_FONTE, "editor-aviso");
+  avisoDaFonte.hidden = !texto.emFonte();
   const folha = criar("div", "", "folha");
-  folha.append(titulo, propriedades, texto.area, acoes);
+  folha.append(titulo, propriedades, avisoDaFonte, texto.area, acoes);
   formulario.append(texto.barra, folha);
 
   const linhasUnicas = [titulo, tags];
@@ -150,13 +183,25 @@ export function criarEditor(rascunho: Rascunho, aoDigitar: () => void, salvar: (
     definirEnvio: (ativo) => {
       editor.salvando = ativo;
       botao.disabled = ativo;
-      botao.textContent = ativo ? "Salvando..." : "Salvar nota";
+      botao.textContent = ativo ? "Salvando..." : textoDoBotao;
       for (const campo of linhasUnicas) campo.readOnly = ativo;
       texto.definirSomenteLeitura(ativo);
     },
-    mostrarFalha: (mensagem) => {
+    mostrarFalha: (mensagem, saida) => {
       falha.hidden = mensagem === undefined;
       falha.textContent = mensagem ?? "";
+      botaoDeSaida.hidden = saida === undefined;
+      botaoDeSaida.textContent = saida?.texto ?? "";
+      sairDaFalha = saida?.agir ?? (() => {});
+    },
+    acrescentar: (novo) => {
+      texto.definirTexto(acrescentarAoCorpo(rascunho.corpo, novo));
+      if (!texto.emFonte() && precisaDaFonte()) {
+        texto.alternarFonte();
+        avisoDaFonte.hidden = false;
+        aoDigitar();
+      }
+      texto.marcarFim(novo);
     },
   };
 

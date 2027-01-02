@@ -68,3 +68,12 @@ Erros já cometidos neste projeto. Leia antes de começar uma tarefa. As regras 
 - **Correção:** `interpretarHtml` voltou a só interpretar o HTML; a limpeza continua em `prepararHtml`.
 - **Regra:** trate a sugestão automática como código de terceiros: leia quem chama a função e rode `npm run check` antes de aceitar.
 - **Verificação:** teste:web/editor-colagem-seguranca.test.ts
+
+## E007 — Campo da conversa sem altura ao abrir pela guia
+- **Data:** 2027-01-01
+- **Ocorrências:** 1
+- **Sintoma:** ao abrir a conversa pela guia, o campo de texto ficava com altura zero e sem o placeholder; o usuário precisou apontar.
+- **Causa:** a altura era medida com o painel oculto, quando `scrollHeight` vale zero, e só o atalho e a faixa mediam de novo.
+- **Correção:** um `ResizeObserver` no painel ajusta a altura do campo sempre que o painel aparece ou muda de tamanho.
+- **Regra:** não guarde medidas de um elemento oculto; meça quando ele aparecer e teste todos os caminhos que o abrem.
+- **Verificação:** teste:web/conversa.test.ts

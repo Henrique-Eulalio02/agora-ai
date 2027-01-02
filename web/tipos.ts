@@ -59,7 +59,25 @@ export type Conteudo =
   | { tipo: "inicio" }
   | { tipo: "grafo" }
   | { tipo: "nota"; id: string }
-  | { tipo: "rascunho"; titulo: string; tags: string; corpo: string };
+  | { tipo: "questionario"; notaId: string; titulo: string }
+  | { tipo: "rascunho"; titulo: string; tags: string; corpo: string }
+  | {
+      tipo: "edicao";
+      id: string;
+      versao: string;
+      titulo: string;
+      tags: string;
+      corpo: string;
+      original: CamposDaNota;
+      tagsOriginais: string[];
+      leitura: Conteudo;
+    };
+
+export interface CamposDaNota {
+  titulo: string;
+  tags: string;
+  corpo: string;
+}
 
 export type NotaCarregada = Nota;
 
@@ -77,6 +95,7 @@ export type FatiaDoMarkdown = (texto: string) => Slice;
 
 export interface OpcoesEditor {
   inicial: string;
+  emFonte?: boolean;
   aoMudar: (corpo: string) => void;
 }
 
@@ -87,6 +106,8 @@ export interface EditorDeTexto {
   definirSomenteLeitura: (ativo: boolean) => void;
   emFonte: () => boolean;
   alternarFonte: () => void;
+  definirTexto: (corpo: string) => void;
+  marcarFim: (trecho: string) => void;
   destruir: () => void;
 }
 

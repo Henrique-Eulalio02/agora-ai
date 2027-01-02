@@ -23,17 +23,24 @@ import {
   valorDaMarca,
 } from "./editor-comandos.ts";
 import { esquema } from "./editor-esquema.ts";
+import { moverBlocos } from "./editor-mover.ts";
 import { CORES, FONTES, TAMANHOS, TAMANHO_PADRAO, corValida } from "./estilos.ts";
 import { icone, type NomeIcone } from "./icones.ts";
+import type { Direcao } from "./movimento.ts";
 
 const { marks } = esquema;
 const MARGEM_DO_BALAO = 8;
 const COR_INICIAL = "#b49dfb";
 
+export interface UsoDaBarra {
+  somenteLeitura: boolean;
+  emFonte: boolean;
+}
+
 export interface Barra {
   elemento: HTMLElement;
   atualizar: (state: EditorState) => void;
-  desabilitar: (ativo: boolean) => void;
+  definirUso: (uso: UsoDaBarra) => void;
   abrirLigacao: () => void;
   fecharBalao: () => void;
 }
@@ -79,12 +86,13 @@ function atributoAtual(state: EditorState, tipo: MarkType, nome: string, padrao:
   return marca ? String(marca.attrs[nome]) : padrao;
 }
 
-export function criarBarra(vista: () => EditorView): Barra {
+export function criarBarra(vista: () => EditorView, mover: (direcao: Direcao) => void): Barra {
   const barra = criar("div", "", "barra");
   barra.setAttribute("role", "toolbar");
   barra.setAttribute("aria-label", "Formatação");
   const atualizadores: ((state: EditorState) => void)[] = [];
   let desabilitada = false;
+  let uso: UsoDaBarra = { somenteLeitura: false, emFonte: false };
   let balaoAberto: { grupo: HTMLElement; fechar: () => void } | undefined;
 
   function executar(comando: Command): void {
@@ -109,6 +117,14 @@ export function criarBarra(vista: () => EditorView): Barra {
       const { ativo, desabilitado } = estado(state);
       novo.disabled = desabilitada || desabilitado;
       if (ativo !== undefined) novo.setAttribute("aria-pressed", String(ativo));
+    });
+    return novo;
+  }
+
+  function botaoDeMover(rotulo: string, direcao: Direcao): HTMLButtonElement {
+    const novo = botao(rotulo, direcao, () => mover(direcao), () => ({ desabilitado: false }));
+    atualizadores.push((state) => {
+      novo.disabled = uso.somenteLeitura || (!uso.emFonte && !moverBlocos(direcao)(state));
     });
     return novo;
   }
@@ -308,6 +324,9 @@ export function criarBarra(vista: () => EditorView): Barra {
     botao("Desfazer", "desfazer", () => executar(undo), (state) => ({ desabilitado: !undo(state) })),
     botao("Refazer", "refazer", () => executar(redo), (state) => ({ desabilitado: !redo(state) })),
     separador(),
+    botaoDeMover("Subir este bloco ou seção (Alt+Shift+↑)", "subir"),
+    botaoDeMover("Descer este bloco ou seção (Alt+Shift+↓)", "descer"),
+    separador(),
     estilo,
     fonte,
     tamanho,
@@ -365,9 +384,10 @@ export function criarBarra(vista: () => EditorView): Barra {
   return {
     elemento: barra,
     atualizar,
-    desabilitar: (ativo) => {
-      desabilitada = ativo;
-      if (ativo) fecharBalao();
+    definirUso: (novo) => {
+      uso = novo;
+      desabilitada = novo.somenteLeitura || novo.emFonte;
+      if (desabilitada) fecharBalao();
       atualizar(vista().state);
     },
     abrirLigacao,

@@ -11,12 +11,15 @@ import {
 import { esquema } from "./editor-esquema.ts";
 import { prepararFatia } from "./editor-fatia.ts";
 import { documentoParaMarkdown, markdownParaDocumento } from "./editor-markdown.ts";
+import { blocosMarcados, marcarUltimosBlocos, moverBlocos } from "./editor-mover.ts";
 import { atalhosDoEditor, regrasDeDigitacao } from "./editor-teclas.ts";
 import { criar } from "./dom.ts";
+import { moverNoTexto, type Direcao } from "./movimento.ts";
 import type { CriarEditorDeTexto } from "./tipos.ts";
 
 const DICA = "Comece a escrever, ou cole um texto formatado.";
 const ENDERECO_COLADO = /^(https?:\/\/|mailto:)\S+$/i;
+const FOLGA_DA_ROLAGEM_PX = 24;
 const PRENDEM_O_FIM = [esquema.nodes.bloco_de_codigo, esquema.nodes.tabela, esquema.nodes.citacao, esquema.nodes.regra];
 
 function htmlParaColar(html: string): string {
@@ -80,7 +83,7 @@ function marcarTarefa(view: EditorView, evento: MouseEvent): boolean {
   return true;
 }
 
-export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, aoMudar }) => {
+export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, emFonte: comecarEmFonte = false, aoMudar }) => {
   const area = criar("div");
   const fonte = criar("textarea", "", "editor-corpo codigo-fonte");
   fonte.setAttribute("aria-label", "Texto da nota");
@@ -90,12 +93,12 @@ export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, aoMudar }) => 
   let emFonte = false;
   let somenteLeitura = false;
   let shiftPressionado = false;
-  const barra = criarBarra(() => view);
+  const barra = criarBarra(() => view, mover);
 
   function estadoDe(markdown: string): EditorState {
     return EditorState.create({
       doc: markdownParaDocumento(markdown),
-      plugins: [regrasDeDigitacao(), ...atalhosDoEditor(() => barra.abrirLigacao()), history()],
+      plugins: [regrasDeDigitacao(), ...atalhosDoEditor(() => barra.abrirLigacao()), history(), blocosMarcados()],
     });
   }
 
@@ -104,8 +107,42 @@ export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, aoMudar }) => 
     aoMudar(corpo);
   }
 
+  function moverNaFonte(direcao: Direcao): void {
+    const selecao = { de: fonte.selectionStart, ate: fonte.selectionEnd };
+    const troca = moverNoTexto(fonte.value, selecao, direcao);
+    fonte.focus();
+    if (!troca) return;
+    fonte.setSelectionRange(troca.de, troca.ate);
+    if (!document.execCommand("insertText", false, troca.novo)) {
+      fonte.setRangeText(troca.novo, troca.de, troca.ate);
+      mudar(fonte.value);
+    }
+    fonte.setSelectionRange(troca.selecao.de, troca.selecao.ate);
+  }
+
+  function mover(direcao: Direcao): void {
+    if (somenteLeitura) return;
+    if (emFonte) {
+      moverNaFonte(direcao);
+      return;
+    }
+    moverBlocos(direcao)(view.state, view.dispatch, view);
+    view.focus();
+  }
+
+  const margemDaRolagem = {
+    get top() {
+      return barra.elemento.offsetHeight + FOLGA_DA_ROLAGEM_PX;
+    },
+    right: 0,
+    bottom: FOLGA_DA_ROLAGEM_PX,
+    left: 0,
+  };
+
   const view: EditorView = new EditorView(area, {
     state: estadoDe(inicial),
+    scrollMargin: margemDaRolagem,
+    scrollThreshold: margemDaRolagem,
     editable: () => !somenteLeitura,
     attributes: (state) => ({
       class: documentoVazio(state.doc) ? "markdown editor-corpo vazio-com-dica" : "markdown editor-corpo",
@@ -157,6 +194,27 @@ export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, aoMudar }) => 
   }
 
   fonte.addEventListener("input", () => mudar(fonte.value));
+  fonte.addEventListener("keydown", (evento) => {
+    const direcao = ({ ArrowUp: "subir", ArrowDown: "descer" } as const)[evento.key];
+    if (!direcao || !evento.altKey || !evento.shiftKey || evento.ctrlKey || evento.metaKey) return;
+    evento.preventDefault();
+    mover(direcao);
+  });
+
+  function alternarFonte(): void {
+    emFonte = !emFonte;
+    if (emFonte) {
+      fonte.value = corpo;
+      corpoNoEditor = corpo;
+      area.replaceChildren(fonte);
+    } else {
+      if (corpo !== corpoNoEditor) trocarDocumento(corpo);
+      area.replaceChildren(view.dom);
+    }
+    barra.definirUso({ somenteLeitura, emFonte });
+  }
+
+  if (comecarEmFonte) alternarFonte();
 
   return {
     barra: barra.elemento,
@@ -170,20 +228,19 @@ export const criarEditorDeTexto: CriarEditorDeTexto = ({ inicial, aoMudar }) => 
       somenteLeitura = ativo;
       fonte.readOnly = ativo;
       view.setProps({});
-      barra.desabilitar(ativo || emFonte);
+      barra.definirUso({ somenteLeitura, emFonte });
     },
     emFonte: () => emFonte,
-    alternarFonte: () => {
-      emFonte = !emFonte;
-      if (emFonte) {
-        fonte.value = corpo;
-        corpoNoEditor = corpo;
-        area.replaceChildren(fonte);
-      } else {
-        if (corpo !== corpoNoEditor) trocarDocumento(corpo);
-        area.replaceChildren(view.dom);
-      }
-      barra.desabilitar(somenteLeitura || emFonte);
+    alternarFonte,
+    definirTexto: (novo) => {
+      if (emFonte) fonte.value = novo;
+      else trocarDocumento(novo);
+      mudar(novo);
+    },
+    marcarFim: (trecho) => {
+      const acrescentado = trecho.trim();
+      if (emFonte) fonte.setSelectionRange(fonte.value.length - acrescentado.length, fonte.value.length);
+      else view.dispatch(marcarUltimosBlocos(view.state, markdownParaDocumento(acrescentado).childCount));
     },
     destruir: () => {
       barra.fecharBalao();

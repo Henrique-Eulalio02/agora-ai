@@ -25,6 +25,7 @@
   "dependencies": {
     "esbuild": "^0.28.2",
     "marked": "^18.4.5",
+    "mermaid": "^13.0.0",
     "openai": "^7.83.0",
     "parse5": "^8.1.1",
     "prosemirror-commands": "^1.7.3",
